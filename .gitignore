@@ -1,34 +1,55 @@
 # --- Objetos compilados (obj/ espelha solver/ e plot_generator/) ---
+# Ignora arquivos-objeto gerados pelo compilador C/C++
 *.o
+# Ignora arquivos-objeto no formato do MSVC/Windows
 *.obj
+# Ignora arquivos de dependência gerados pelo compilador
 *.d
+# Ignora o diretório de objetos compilados na raiz
 /obj/
 
 # --- Executáveis gerados ---
+# Ignora o diretório de binários compilados
 /bin/
+# Ignora o executável principal gerado na raiz
 /main
+# Ignora o executável padrão do linker (a.out)
 a.out
+# Ignora qualquer executável do Windows
 *.exe
+# Ignora arquivos de saída genéricos
 *.out
 
 # --- Configuração local do editor e dos agentes ---
+# Ignora configurações locais do VS Code
 .vscode/
+# Ignora configurações locais do GitHub/agentes
 .github/
 
 # --- Cache do Python (plot_generator/scripts/) ---
+# Ignora diretórios de cache do Python
 __pycache__/
+# Ignora arquivos de bytecode compilado do Python
 *.pyc
 
 # --- Saídas geradas pelos scripts (plot_generator/scripts/graph_plotter.py) ---
 # instruções .txt e imagens geradas pelo console (print ...) ficam fora do repo;
 # só os exemplos versionados abaixo continuam rastreados.
+# Ignora as instruções .txt geradas pelos scripts (fora do repositório)
 plot/instructions/
+# Ignora todas as imagens PNG geradas
 plot/img/*.png
+# Exceto: mantém o gráfico de exemplo versionado
 !plot/img/graph.png
+# Exceto: mantém a imagem de origami de exemplo versionada
 !plot/img/origami.png
+# Exceto: mantém a imagem de ordenação de exemplo versionada
 !plot/img/sort.png
+# Exceto: mantém a imagem de teste CCW versionada
 !plot/img/ccw_test.png
+# Exceto: mantém a imagem de teste de ângulos CCW versionada
 !plot/img/ccw_test_angles.png
 
 # --- local documentation ---
+# Ignora o diretório de documentação local (não versionada)
 docs/

@@ -74,18 +74,25 @@ private:
     // -----------------------------------------------------------------------
     // Big-Little-Big (Justin), checked at ONE vertex.
     //
-    // For every gap that is strictly smaller than both of its neighbours
+    // For every gap that is STRICTLY smaller than both of its neighbours
     //
     //     alpha_j < alpha_{j-1}  and  alpha_j < alpha_{j+1}
     //
-    // the pairs of creases around it may not all share the same fold type: the
-    // clause asserted is
+    // exactly one of the two creases bounding it is a mountain and the other a
+    // valley, so the clause asserted is simply
     //
-    //     (x_prev == x_next) -> (x_cur != x_next)
+    //     x_cur != x_next
     //
-    // where prev/j/next are the gaps j-1, j, j+1 and cur is the edge owned by
-    // gap j. `local_edges[k]` already stores an edge id (ids are kept equal to
-    // the vector indices), so it indexes `x` directly.
+    // where `alpha_j` is the gap between `local_edges[j]` (= cur) and
+    // `local_edges[j + 1]` (= next). The clause is unconditional: the fold
+    // types elsewhere in the fan do not appear in the lemma, and adding a
+    // guard to it leaves the encoding too weak (it then accepts assignments
+    // that fold nothing).
+    //
+    // Equal gaps are NOT local minima ("smaller than the angles on either
+    // side"). Turning the comparison into <= would force the four equal 90 deg
+    // gaps of a plain cross to alternate, which contradicts Maekawa's 3M1V even
+    // though that cross does fold flat -- so the test stays strict.
     // -----------------------------------------------------------------------
     void assert_big_little_big(cvc5::Solver& solver, cvc5::TermManager& tm,
                                const std::vector<cvc5::Term>& x,

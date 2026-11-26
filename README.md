@@ -22,12 +22,14 @@ The three verifying basis for deciding the foldability of a point are the follow
 1. The sum of the angles between the folds must be $\pi$.
 2. In a given point P, for every edge that goes through it, being V the set of valley fold edges and M the set of mountain fold edges, we have that:
    $$||V| - |M|| = 2$$
-3. For every trio of edges, being $\alpha_{i}$ the angle for the edge $e_{i}$ to $\mathcal{c}_{i+1}$, we have:
-   $$((e_{i-1} = e_{i+1}) \wedge ((\alpha_{i} < \alpha_{i-1}) \wedge (\alpha_{i} < \alpha_{i+1}))) \rightarrow (e_{i} = \neg e_{i-1})$$
+3. For every trio of consecutive edges, being $\alpha_{i}$ the angle between $e_{i}$ and $e_{i+1}$, we have:
+   $$((\alpha_{i} < \alpha_{i-1}) \wedge (\alpha_{i} < \alpha_{i+1})) \rightarrow (e_{i} = \neg e_{i+1})$$
 
-That is, if the angle between $e_{i}$ and the next edge is smaller than the angle from the last edge to $e_{i}$ and smaller than the angle from the next edge to its next edge, the fold must be the contrary to both of those edges.
+That is, if the angle between $e_{i}$ and the next edge is strictly smaller than the angle from the last edge to $e_{i}$ and strictly smaller than the angle from the next edge to its next edge, then exactly one of the two edges bounding it must be a mountain and the other a valley.
 
-These sets of rules are known as Maekawa-Justin and Kawasaki-Justin theorems.
+The comparison is strict on purpose: an angle that is *equal* to its neighbours is not a local minimum, so it triggers nothing. With `<=` the four equal 90° gaps of a plain cross would be forced to alternate ($2M\,2V$), contradicting Maekawa ($3M\,1V$) even though that cross does fold flat. The same holds for the conclusion: the lemma mentions only the two creases bounding the little angle, so it is asserted unconditionally — guarding it with "only if some other pair of creases has the same type" leaves the encoding too weak and accepts assignments that do not fold.
+
+These sets of rules are known as Maekawa-Justin, Kawasaki-Justin and the big-little-big lemma.
 
 ## Project Scope
 

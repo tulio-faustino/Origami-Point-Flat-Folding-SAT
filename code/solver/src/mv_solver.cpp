@@ -282,34 +282,35 @@ void MVAssignmentSolver::assert_big_little_big(cvc5::Solver& solver,
         const int prev = (j + deg - 1) % deg;
         const int next = (j + 1) % deg;
 
-        // Then the middle edge must be different from the previous and the next
+        // "Little" gap: STRICTLY smaller than both neighbours. Equality is not
+        // a local minimum in the lemma ("smaller than the angles on either
+        // side"), and treating it as one is wrong: four equal 90 deg gaps (a
+        // plain cross) would then be forced to alternate, i.e. 2M2V, which
+        // contradicts Maekawa (3M1V) even though the cross does fold flat.
         if (!(pt.local_angles[j] < pt.local_angles[prev] &&
               pt.local_angles[j] < pt.local_angles[next]))
             continue;
 
-        const int id_prev = pt.local_edges[prev];
+        // local_angles[j] is the gap between local_edges[j] and
+        // local_edges[(j + 1) % deg], so those two edges are the ones bounding
+        // the little gap.
         const int id_next = pt.local_edges[next];
         const int id_cur = pt.local_edges[j];
 
-        // Degenerate triple: the clause would relate a literal to itself
-        // (e.g. x -> !x) and could make an otherwise satisfiable pattern
-        // UNSAT. Skip those instead of asserting nonsense.
-        if (id_prev == id_next || id_cur == id_prev || id_cur == id_next)
+        // Degenerate input (the same edge on both sides of the gap): the clause
+        // would relate a literal to itself and could make an otherwise
+        // satisfiable pattern UNSAT. Skip instead of asserting nonsense.
+        if (id_cur == id_next)
             continue;
 
-        // Add clause: if e[prev] == e[next] -> e[j] = NOT(e[next])
-        cvc5::Term same_neighbours =
-            tm.mkTerm(cvc5::Kind::EQUAL,
-                      std::vector<cvc5::Term>{x[id_prev], x[id_next]});
-
-        cvc5::Term cur_differs =
+        // Big-Little-Big (Justin): exactly one of the two creases bounding the
+        // little gap is a mountain and the other a valley, i.e. x_cur !=
+        // x_next. The lemma is unconditional -- the fold types of the rest of
+        // the fan play no role.
+        solver.assertFormula(
             tm.mkTerm(cvc5::Kind::NOT,
                       std::vector<cvc5::Term>{
                           tm.mkTerm(cvc5::Kind::EQUAL,
-                                    std::vector<cvc5::Term>{x[id_cur], x[id_next]})});
-
-        solver.assertFormula(
-            tm.mkTerm(cvc5::Kind::IMPLIES,
-                      std::vector<cvc5::Term>{same_neighbours, cur_differs}));
+                                    std::vector<cvc5::Term>{x[id_cur], x[id_next]})}));
     }
 }
