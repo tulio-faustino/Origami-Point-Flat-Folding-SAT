@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Origami Designer — Huzita–Justin Visual Editor</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 28 28" width="24" height="24">
+          <rect x="2" y="2" width="24" height="24" rx="2" fill="none" stroke="currentColor" stroke-width="2" />
+          <line x1="2" y1="26" x2="26" y2="2" stroke="currentColor" stroke-width="1.6" />
+          <line x1="2" y1="2" x2="14" y2="14" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2" />
+        </svg>
+      </div>
+      <div>
+        <h1>Origami Designer</h1>
+        <p class="subtitle">Huzita–Justin (O1–O7) · Z3 Validation · C++ Flat-Foldability Solver</p>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <span id="backend-status" class="status-pill status-checking" title="Backend validator status">
+        <span class="dot"></span>
+        <span class="status-text">Checking validator…</span>
+      </span>
+
+      <div class="btn-group">
+        <button id="btn-undo" class="btn btn-ghost" title="Undo (Ctrl+Z)" disabled>Undo</button>
+        <button id="btn-redo" class="btn btn-ghost" title="Redo (Ctrl+Y)" disabled>Redo</button>
+        <button id="btn-clear" class="btn btn-ghost btn-danger-text" title="Clear construction">Clear</button>
+      </div>
+
+      <div class="btn-group">
+        <button id="btn-export-in" class="btn btn-primary" title="Download planarized .in crease pattern">
+          Download .in
+        </button>
+        <button id="btn-preview-in" class="btn btn-secondary" title="Inspect generated .in and .ori text">
+          Preview
+        </button>
+        <button id="btn-export-ori" class="btn btn-secondary" title="Download symbolic .ori construction">
+          Download .ori
+        </button>
+        <button id="btn-solve" class="btn btn-outline" title="Run C++ M/V &amp; global flat-foldability solver">
+          Solve M/V
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left panel: Axioms, Grid, Presets -->
+    <aside class="panel panel-left">
+      <section class="panel-section">
+        <div class="section-head">
+          <h2>Tools &amp; Axioms</h2>
+          <span id="tools-mode-tag" class="hint-tag">O1–O7</span>
+        </div>
+
+        <div class="bypass-z3-bar">
+          <label class="checkbox-inline" title="Bypass Z3 SAT rules: only O1 (segment P1→P2 without extending) and O2 (perpendicular bisector)">
+            <input type="checkbox" id="chk-bypass-z3" />
+            <span><strong>Bypass Z3</strong> (O1 seg / O2 only)</span>
+          </label>
+        </div>
+
+        <div class="tool-grid">
+          <button class="tool-btn active" data-tool="select" title="Inspect geometry, toggle creases, remove segments">
+            <span class="tool-code">SEL</span>
+            <span class="tool-name">Select</span>
+          </button>
+          <button class="tool-btn" data-tool="intersect" title="Symbolic intersection of 2 lines">
+            <span class="tool-code">X</span>
+            <span class="tool-name">Intersect</span>
+          </button>
+          <button class="tool-btn" data-tool="split" title="Split a line/segment at a point (validates both resulting segments and removes the original)">
+            <span class="tool-code">SPL</span>
+            <span class="tool-name">Split Line</span>
+          </button>
+          <button class="tool-btn tool-btn-danger" data-tool="remove" title="Click any line or segment to remove it immediately (even if it breaks flat-foldability)">
+            <span class="tool-code">DEL</span>
+            <span class="tool-name">Remove Line</span>
+          </button>
+          <button class="tool-btn" data-tool="fold1" title="O1: Line through two points (P1, P2)">
+            <span class="tool-code">O1</span>
+            <span class="tool-name">Pt–Pt Line</span>
+          </button>
+          <button class="tool-btn" data-tool="fold2" title="O2: Perpendicular bisector — fold P1 onto P2">
+            <span class="tool-code">O2</span>
+            <span class="tool-name">Pt→Pt Fold</span>
+          </button>
+          <button class="tool-btn" data-tool="fold3" title="O3: Angle bisector — fold L1 onto L2">
+            <span class="tool-code">O3</span>
+            <span class="tool-name">Ln→Ln Fold</span>
+          </button>
+          <button class="tool-btn" data-tool="fold4" title="O4: Perpendicular to L through P">
+            <span class="tool-code">O4</span>
+            <span class="tool-name">Perp thru P</span>
+          </button>
+          <button class="tool-btn" data-tool="fold5" title="O5: Fold P onto L through pivot Q">
+            <span class="tool-code">O5</span>
+            <span class="tool-name">Pt→Ln @Q</span>
+          </button>
+          <button class="tool-btn" data-tool="fold6" title="O6: Fold P1 onto L1 and P2 onto L2">
+            <span class="tool-code">O6</span>
+            <span class="tool-name">2× Pt→Ln</span>
+          </button>
+          <button class="tool-btn" data-tool="fold7" title="O7: Fold P onto L_target, perpendicular to L_perp">
+            <span class="tool-code">O7</span>
+            <span class="tool-name">Pt→Ln ⊥ L</span>
+          </button>
+        </div>
+
+        <div class="batch-actions">
+          <button id="btn-split-all" class="btn btn-secondary btn-sm btn-full" title="Create symbolic intersections and break every long fold into independent sub-segments">
+            Split All Long Folds at Crossings
+          </button>
+        </div>
+
+        <div id="segment-selection-box" class="segment-selection-box hidden">
+          <div class="grid-sel-info">
+            <span>Selected segment:</span>
+            <strong id="selected-seg-label">—</strong>
+          </div>
+          <div class="operand-actions">
+            <button id="btn-seg-toggle-crease" class="btn btn-secondary btn-sm">Toggle Guide</button>
+            <button id="btn-seg-split" class="btn btn-outline btn-sm">Split…</button>
+            <button id="btn-seg-delete" class="btn btn-ghost btn-sm btn-danger-text">Remove</button>
+          </div>
+        </div>
+
+        <div id="solution-selector" class="subcontrol hidden">
+          <label class="subcontrol-label">Solution branch</label>
+          <div id="solution-buttons" class="segmented"></div>
+          <p class="help-note" id="solution-help"></p>
+        </div>
+
+        <div class="subcontrol">
+          <div class="operand-card">
+            <div class="operand-header">
+              <strong id="axiom-title">Select / Inspect</strong>
+              <label class="checkbox-inline" title="Automatically validate &amp; apply fold when last operand is picked">
+                <input type="checkbox" id="chk-auto-apply" checked />
+                <span>Auto-apply</span>
+              </label>
+            </div>
+            <p id="axiom-desc" class="axiom-desc">
+              Click any grid line to mark or unmark it as a crease, or pick an axiom above to construct folds.
+            </p>
+            <div id="axiom-ref-wrap" class="axiom-ref-wrap hidden">
+              <img id="axiom-ref-img" class="axiom-ref-img" alt="Axiom reference diagram" />
+            </div>
+            <div id="operand-slots" class="operand-slots"></div>
+            <div class="operand-actions">
+              <button id="btn-create-fold" class="btn btn-primary btn-sm" disabled>Create Fold</button>
+              <button id="btn-reset-pick" class="btn btn-ghost btn-sm" disabled>Reset Picks</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <div class="section-head">
+          <h2>Grid &amp; Guides</h2>
+          <label class="switch">
+            <input type="checkbox" id="chk-grid" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="grid-controls">
+          <div class="field-row">
+            <label for="select-grid-type">Grid type</label>
+            <select id="select-grid-type" class="select-sm">
+              <option value="square" selected>Square (N×M)</option>
+              <option value="triangle">Triangular (Equilateral)</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <label for="input-grid-n" id="label-grid-n">Columns (N)</label>
+            <input type="number" id="input-grid-n" min="1" max="24" value="4" />
+          </div>
+          <div class="field-row" id="row-grid-m">
+            <label for="input-grid-m">Rows (M)</label>
+            <input type="number" id="input-grid-m" min="1" max="24" value="4" />
+          </div>
+          <div class="preset-chips">
+            <button class="chip" data-grid="2,2">2×2</button>
+            <button class="chip" data-grid="4,4">4×4</button>
+            <button class="chip" data-grid="8,8">8×8</button>
+            <button class="chip" data-grid="10,10">10×10</button>
+          </div>
+          <label class="checkbox-inline">
+            <input type="checkbox" id="chk-labels" checked />
+            <span>Show labels</span>
+          </label>
+        </div>
+
+        <div id="grid-selection-box" class="grid-selection-box hidden">
+          <div class="grid-sel-info">
+            <span>Selected grid line:</span>
+            <strong id="selected-grid-label">—</strong>
+          </div>
+          <button id="btn-toggle-grid-crease" class="btn btn-secondary btn-sm">Mark as Crease</button>
+        </div>
+
+        <p class="help-note">
+          Grid lines are guides by default and are <strong>not</strong> exported as creases until explicitly marked.
+          Grid intersections can be picked directly as exact rational point operands.
+        </p>
+      </section>
+
+      <section class="panel-section">
+        <div class="section-head">
+          <h2>Sample Patterns</h2>
+        </div>
+        <div class="preset-list">
+          <button class="btn btn-ghost btn-sm preset-btn" data-preset="thirds">Thirds (O5 + O2 chain)</button>
+          <button class="btn btn-ghost btn-sm preset-btn" data-preset="simplefold6">Axiom O6 Demo</button>
+          <button class="btn btn-ghost btn-sm preset-btn" data-preset="waterbomb">Waterbomb Base</button>
+          <button class="btn btn-ghost btn-sm preset-btn" data-test-file="single_crease.in">test_files: Single Crease</button>
+          <button class="btn btn-ghost btn-sm preset-btn" data-test-file="cross.in">test_files: Cross (4 faces)</button>
+          <button class="btn btn-ghost btn-sm preset-btn" data-test-file="graph.in">test_files: Classic Graph</button>
+          <button class="btn btn-ghost btn-sm preset-btn" data-test-file="grid3x3_planar.in">test_files: Grid 3×3 Planar</button>
+          <button class="btn btn-ghost btn-sm preset-btn" data-test-file="ring_cycle.in">test_files: Ring Cycle (Cycle!)</button>
+          <button class="btn btn-ghost btn-sm preset-btn" data-test-file="kawasaki_fail.in">test_files: Kawasaki Fail (UNSAT)</button>
+          <button class="btn btn-ghost btn-sm preset-btn" data-test-file="origami_pattern.in">test_files: Deg-7 Interior (UNSAT)</button>
+          <button class="btn btn-ghost btn-sm preset-btn" data-test-file="lizzard.in">test_files: Lizzard (85 pts, 154 edges)</button>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Center: Interactive SVG Canvas -->
+    <section class="canvas-stage">
+      <div id="prompt-banner" class="prompt-banner">
+        <span id="prompt-text">Select mode: click a grid line to mark it as a crease, or choose an axiom (O1–O7).</span>
+        <span id="coord-readout" class="coord-readout">x: — , y: —</span>
+      </div>
+
+      <div id="toast" class="toast hidden" role="alert"></div>
+
+      <div class="svg-wrapper">
+        <svg id="origami-svg" viewBox="0 0 600 600" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <filter id="paper-shadow" x="-10%" y="-10%" width="120%" height="120%">
+              <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#0f172a" flood-opacity="0.10" />
+            </filter>
+          </defs>
+          <g id="layer-paper"></g>
+          <g id="layer-grid"></g>
+          <g id="layer-creases"></g>
+          <g id="layer-folds"></g>
+          <g id="layer-mv"></g>
+          <g id="layer-selection"></g>
+          <g id="layer-points"></g>
+          <g id="layer-labels"></g>
+        </svg>
+      </div>
+
+      <div class="canvas-footer">
+        <div class="legend">
+          <span class="legend-item"><i class="swatch swatch-fold"></i> Crease</span>
+          <span class="legend-item"><i class="swatch swatch-grid-crease"></i> Grid crease</span>
+          <span class="legend-item"><i class="swatch swatch-guide"></i> Guide</span>
+          <span class="legend-item"><i class="swatch swatch-m"></i> Mountain (M)</span>
+          <span class="legend-item"><i class="swatch swatch-v"></i> Valley (V)</span>
+          <span class="legend-item"><i class="swatch swatch-conflict"></i> Layer conflict</span>
+        </div>
+        <div class="canvas-stats" id="canvas-stats">0 folds · 0 creases</div>
+      </div>
+    </section>
+
+    <!-- Right panel: Active Segments, Construction History & Export Summary -->
+    <aside class="panel panel-right">
+      <section class="panel-section history-section">
+        <div class="right-tabs">
+          <button class="right-tab-btn active" data-right-tab="segments">
+            Segments <span id="segments-count" class="count-badge">0</span>
+          </button>
+          <button class="right-tab-btn" data-right-tab="history">
+            History <span id="history-count" class="count-badge">0</span>
+          </button>
+        </div>
+
+        <div id="panel-segments" class="right-tab-pane">
+          <p class="help-note">
+            Active independent segments on the paper. Split long folds to delete or toggle individual pieces.
+          </p>
+          <ul id="segments-list" class="history-list"></ul>
+        </div>
+
+        <div id="panel-history" class="right-tab-pane hidden">
+          <p class="help-note">
+            Symbolic order sent to <code>origami-query</code>. Corners <code>LB</code>, <code>RB</code>, <code>RT</code>, <code>LT</code> always exist.
+          </p>
+          <ul id="history-list" class="history-list"></ul>
+        </div>
+      </section>
+
+      <section class="panel-section solver-section">
+        <div class="section-head">
+          <h2>Flat-Foldability Solver</h2>
+          <span class="hint-tag">C++ · cvc5</span>
+        </div>
+
+        <div class="export-options">
+          <div class="field-row">
+            <label for="select-solve-mode">Solver mode</label>
+            <select id="select-solve-mode" class="select-sm">
+              <option value="global" selected>Global Flat-Fold</option>
+              <option value="mv">Local M/V Only</option>
+            </select>
+          </div>
+          <div id="row-solve-engine" class="field-row" title="Choose the global flat-foldability SMT strategy">
+            <label for="select-solve-engine">Engine</label>
+            <select id="select-solve-engine" class="select-sm">
+              <option value="cegar" selected>CEGAR (Cycle Learning)</option>
+              <option value="cegar_nolearn">CEGAR (No Learning)</option>
+              <option value="mono_int">Monolithic SMT (Int)</option>
+              <option value="mono_real">Monolithic SMT (Real ε)</option>
+              <option value="mono_real_sym">Monolithic SMT (Real ε + Sym)</option>
+            </select>
+          </div>
+          <label class="checkbox-inline" title="Cast rays from open interior crease endpoints to the paper border before solving">
+            <input type="checkbox" id="chk-solve-extend" />
+            <span>Extend open creases to border</span>
+          </label>
+          <label class="checkbox-inline" title="Display face layer order labels (L0, L1, ...) when globally foldable">
+            <input type="checkbox" id="chk-show-layers" checked />
+            <span>Show face layers (L0, L1, …)</span>
+          </label>
+        </div>
+
+        <div class="operand-actions">
+          <button id="btn-solve-panel" class="btn btn-primary btn-sm">Run Solver</button>
+          <button id="btn-clear-mv" class="btn btn-ghost btn-sm" disabled>Clear Overlay</button>
+        </div>
+
+        <div id="solve-result-card" class="solve-result-card hidden">
+          <div class="solve-result-head">
+            <span id="solve-status-badge" class="badge">—</span>
+            <span id="solve-meta" class="solve-meta"></span>
+          </div>
+          <p id="solve-message" class="solve-message"></p>
+
+          <div id="print3d-box" class="print3d-box hidden">
+            <div class="print3d-head">
+              <strong>3D Print Export</strong>
+              <span class="hint-tag">STL · OBJ</span>
+            </div>
+            <div class="field-row">
+              <label for="select-3d-mode">3D mode</label>
+              <select id="select-3d-mode" class="select-sm">
+                <option value="folded" selected>Folded Relief</option>
+                <option value="fold3d">3D Fold (Real Rotation)</option>
+                <option value="plate">Crease Plate</option>
+              </select>
+            </div>
+            <div class="field-row">
+              <label for="select-3d-format">Format</label>
+              <select id="select-3d-format" class="select-sm">
+                <option value="binary" selected>STL (Binary)</option>
+                <option value="ascii">STL (ASCII)</option>
+                <option value="obj">OBJ</option>
+              </select>
+            </div>
+            <div class="print3d-dims">
+              <div class="field-row">
+                <label for="input-3d-size">Size (mm)</label>
+                <input type="number" id="input-3d-size" min="10" max="500" step="5" value="100" />
+              </div>
+              <div class="field-row">
+                <label for="input-3d-thickness" id="label-3d-thickness">Layer (mm)</label>
+                <input type="number" id="input-3d-thickness" min="0.1" max="20" step="0.1" value="0.4" />
+              </div>
+            </div>
+            <label id="row-3d-hinges" class="checkbox-inline" title="Add thin vertical walls along shared fold creases so all layers print as one connected solid">
+              <input type="checkbox" id="chk-3d-hinges" checked />
+              <span>Connect fold hinges</span>
+            </label>
+            <div id="row-3d-angles" class="field-row hidden" title="Optional per-crease angle overrides in degrees, e.g. 0:90,1:45 (sign comes from M/V)">
+              <label for="input-3d-angles">Angles</label>
+              <input type="text" id="input-3d-angles" class="input-sm" placeholder="e.g. 0:90,1:45 (optional)" />
+            </div>
+            <div class="operand-actions">
+              <button id="btn-preview-3d" class="btn btn-outline btn-sm" disabled title="Interactive 3D preview of stacked layers or crease plate">
+                Preview 3D
+              </button>
+              <button id="btn-export-3d" class="btn btn-primary btn-sm" disabled title="Generate and download 3D-printable STL or OBJ mesh">
+                Download 3D
+              </button>
+            </div>
+          </div>
+
+          <button id="btn-export-fold-json" class="btn btn-secondary btn-sm btn-full" disabled title="Download folded faces + layers JSON (for 3D print CLI / external tools)">
+            Download .fold.json
+          </button>
+        </div>
+      </section>
+
+      <section class="panel-section export-summary-section">
+        <div class="section-head">
+          <h2>PFF <code>.in</code> Export</h2>
+        </div>
+
+        <div class="export-options">
+          <label class="checkbox-inline" title="Cluster and unify vertices at the same position before emitting .in">
+            <input type="checkbox" id="chk-merge-points" checked />
+            <span>Merge coincident points</span>
+          </label>
+          <div class="field-row">
+            <label for="select-merge-tol">Merge tolerance</label>
+            <select id="select-merge-tol" class="select-sm">
+              <option value="1e-9">1e-9 (strict)</option>
+              <option value="1e-7">1e-7 (fine)</option>
+              <option value="1e-6" selected>1e-6 (recommended)</option>
+              <option value="1e-4">1e-4 (coarse)</option>
+            </select>
+          </div>
+          <div class="field-row" title="Coordinate range for exported .in file (legacy test_files/*.in use 0–100)">
+            <label for="select-in-scale">Coord. scale</label>
+            <select id="select-in-scale" class="select-sm">
+              <option value="100" selected>0–100 (CLI legacy)</option>
+              <option value="1">0–1 (unit square)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="export-stats" class="export-stats">
+          <div><span>Corners (CCW):</span><strong>4</strong></div>
+          <div><span>Exported vertices:</span><strong id="stat-vertices">4</strong></div>
+          <div><span>Planarized edges:</span><strong id="stat-edges">0</strong></div>
+          <div><span>Merged duplicates:</span><strong id="stat-merged">0</strong></div>
+        </div>
+        <div class="operand-actions">
+          <button id="btn-preview-in-panel" class="btn btn-outline btn-sm" title="Inspect generated .in text for the C++ CLI">
+            Preview .in
+          </button>
+          <button id="btn-export-in-panel" class="btn btn-primary btn-sm" title="Download legacy .in input file for ./bin/main CLI">
+            Download .in (CLI)
+          </button>
+        </div>
+        <p class="help-note">
+          Corners are emitted first in CCW lowest-first order (<code>LB, RB, RT, LT</code>).
+          Run via CLI: <code>./bin/main --solve-json origami_pattern.in</code> or <code>insert g origami_pattern.in</code>.
+        </p>
+      </section>
+    </aside>
+  </main>
+
+  <!-- Preview Modal -->
+  <div id="preview-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-backdrop" id="modal-backdrop"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-title">Export Preview</h3>
+        <button id="btn-close-modal" class="btn btn-ghost btn-sm" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-tabs">
+        <button class="tab-btn active" data-tab="in">PFF .in (Planarized)</button>
+        <button class="tab-btn" data-tab="ori">origami_smt .ori (Symbolic)</button>
+      </div>
+      <pre id="modal-code" class="modal-code"></pre>
+      <div class="modal-footer">
+        <button id="btn-copy-preview" class="btn btn-secondary btn-sm">Copy to Clipboard</button>
+        <button id="btn-download-preview" class="btn btn-primary btn-sm">Download File</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive 3D Print Preview Modal -->
+  <div id="preview-3d-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-3d-title">
+    <div class="modal-backdrop" id="modal-3d-backdrop"></div>
+    <div class="modal-card modal-3d-card">
+      <div class="modal-header">
+        <h3 id="modal-3d-title">3D Print Preview</h3>
+        <button id="btn-close-3d-modal" class="btn btn-ghost btn-sm" aria-label="Close">✕</button>
+      </div>
+      <div class="canvas-3d-wrap">
+        <canvas id="canvas-3d" width="580" height="390"></canvas>
+      </div>
+      <div class="preview-3d-controls">
+        <label id="wrap-3d-explode" class="range-inline" title="Visually separate stacked layers in preview while keeping fold bends attached">
+          <span>Layer separation</span>
+          <input type="range" id="range-3d-explode" min="0" max="40" value="10" />
+        </label>
+        <label id="wrap-3d-curl" class="range-inline hidden" title="Uniform 3D fold angle magnitude (0° = flat, 180° = flat-folded)">
+          <span>Fold angle</span>
+          <input type="range" id="range-3d-curl" min="0" max="180" step="1" value="60" />
+          <span id="val-3d-curl">60°</span>
+        </label>
+        <label id="wrap-3d-preview-bends" class="checkbox-inline" title="Show curved 180-degree paper fold bends connecting layers along shared creases">
+          <input type="checkbox" id="chk-3d-preview-bends" checked />
+          <span>Fold bends</span>
+        </label>
+        <select id="select-3d-color" class="select-sm" title="3D preview shading mode">
+          <option value="paper" selected>Origami Paper (M/V)</option>
+          <option value="layers">Layer Gradient</option>
+        </select>
+        <span id="preview-3d-stats" class="preview-3d-stats">Drag to rotate · Scroll to zoom</span>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-side-3d-view" class="btn btn-ghost btn-sm" title="Inspect paper fold cross-section edge-on">Edge View</button>
+        <button id="btn-reset-3d-view" class="btn btn-ghost btn-sm">Reset View</button>
+        <button id="btn-download-3d-modal" class="btn btn-primary btn-sm">Download 3D Mesh</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

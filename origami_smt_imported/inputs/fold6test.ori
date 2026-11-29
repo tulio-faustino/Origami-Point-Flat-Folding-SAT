@@ -1,0 +1,16 @@
+Ltop = fold1 RT LT
+Lleft = fold1 LT LB
+Lbot = fold1 LB RB
+Lright = fold1 RB RT
+Lhoriz = fold3 Lbot Ltop
+Lvert = fold3 Lleft Lright
+pleft = intersect Lhoriz Lleft
+ptop = intersect Ltop Lvert
+pright = intersect Lright Lhoriz
+pbot = intersect Lbot Lvert
+L1 = fold1 pleft RT
+L2 = fold1 ptop LB
+L3 = fold6_1 pbot L2 pright L1
+;prightint = intersect L3 Lright
+;pbotint = intersect L3 Lbot
+;L4 = fold3 L3 L1

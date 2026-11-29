@@ -1,0 +1,11 @@
+# Build intermediates & caches
+*.o
+*.obj
+*.d
+/obj/
+a.out
+*.exe
+.vscode/
+.github/
+__pycache__/
+*.pyc

@@ -1,0 +1,31 @@
+{
+  "graph": "g",
+  "foldable": true,
+  "message": "FOLDABLE: 2 faces, layer ordering is acyclic",
+  "num_points": 6,
+  "num_edges": 1,
+  "num_faces": 2,
+  "points": [[0, 0], [100, 0], [100, 100], [0, 100], [50, 0], [50, 100]],
+  "creases": [
+    {"id": 0, "u": 4, "v": 5, "type": "V"}
+  ],
+  "faces": [
+    {
+      "id": 0,
+      "layer": 0,
+      "isometry": [1, 0, 0, 1, 0, 0],
+      "original": [[50, 0], [50, 100], [0, 100], [0, 0]],
+      "folded": [[50, 0], [50, 100], [0, 100], [0, 0]]
+    },
+    {
+      "id": 1,
+      "layer": 1,
+      "isometry": [-1, 0, 0, 1, 100, 0],
+      "original": [[50, 100], [50, 0], [100, 0], [100, 100]],
+      "folded": [[50, 100], [50, 0], [0, 0], [0, 100]]
+    }
+  ],
+  "overlaps": [[0, 1]],
+  "cycle_faces": [],
+  "cycle_creases": []
+}
